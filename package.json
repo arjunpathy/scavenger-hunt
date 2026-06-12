@@ -1,0 +1,12 @@
+{
+  "name": "office-hunt",
+  "version": "1.0.0",
+  "description": "Office scavenger hunt with AI photo validation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}

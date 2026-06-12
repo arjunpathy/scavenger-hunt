@@ -48,10 +48,6 @@ function formatDuration(ms) {
   return `${m}m ${secs}s`;
 }
 
-function getApiKey() {
-  return localStorage.getItem("oh_apikey") || "";
-}
-
 function saveTeamResult(teamName, durationMs, foundItems) {
   const results = JSON.parse(localStorage.getItem("oh_results") || "[]");
   // Remove existing entry for same team name
@@ -64,14 +60,9 @@ function saveTeamResult(teamName, durationMs, foundItems) {
 
 // ── Photo Validation ───────────────────────────
 
-const CONFIDENCE_THRESHOLD = 95; // Must meet or exceed this to pass
+const CONFIDENCE_THRESHOLD = 95;
 
 async function validatePhotoWithAI(dataURL, question) {
-  const apiKey = getApiKey();
-
-  // No API key? Accept automatically (for demo / offline use)
-  if (!apiKey) return { valid: true, confidence: 100, message: "✓ Nice find! (Auto-accepted — no API key set)" };
-
   try {
     const base64 = dataURL.split(",")[1];
     const mediaType = dataURL.split(";")[0].split(":")[1];
@@ -103,17 +94,10 @@ Examples:
 {"confidence": 82, "identified_as": "possible stapler (blurry)", "message": "Looks like a stapler but take a clearer shot!"}
 {"confidence": 12, "identified_as": "coffee mug", "message": "That's a mug — you need a stapler!"}`;
 
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
+    const response = await fetch("/validate", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 200,
         messages: [{
           role: "user",
           content: [
@@ -124,7 +108,7 @@ Examples:
       })
     });
 
-    if (!response.ok) throw new Error("API error " + response.status);
+    if (!response.ok) throw new Error("Server error " + response.status);
 
     const data = await response.json();
     const text = data.content.map(c => c.text || "").join("").trim();
@@ -142,7 +126,7 @@ Examples:
     };
 
   } catch (err) {
-    console.error("AI check failed:", err);
+    console.error("Validation failed:", err);
     return { valid: false, confidence: 0, message: "⚠ Could not analyse photo — please try again." };
   }
 }
@@ -324,9 +308,6 @@ $("btn-play-again").addEventListener("click", () => {
 // Admin toggle
 $("btn-admin-toggle").addEventListener("click", () => {
   renderLeaderboard();
-  const saved = getApiKey();
-  $("api-key-input").value = saved;
-  $("key-status").textContent = saved ? "✓ API key saved" : "";
   showScreen("screen-admin");
 });
 
@@ -338,18 +319,5 @@ $("btn-reset-all").addEventListener("click", () => {
   if (confirm("Reset all leaderboard results?")) {
     localStorage.removeItem("oh_results");
     renderLeaderboard();
-  }
-});
-
-$("btn-save-key").addEventListener("click", () => {
-  const key = $("api-key-input").value.trim();
-  if (key) {
-    localStorage.setItem("oh_apikey", key);
-    $("key-status").textContent = "✓ API key saved";
-    $("key-status").style.color = "var(--green)";
-  } else {
-    localStorage.removeItem("oh_apikey");
-    $("key-status").textContent = "Key removed — photos will auto-accept";
-    $("key-status").style.color = "var(--amber)";
   }
 });
