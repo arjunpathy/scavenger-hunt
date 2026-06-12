@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2D5016" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Office Hunt 🔍</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- SCREEN: HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="home-header">
+      <div class="logo-stamp">🔍</div>
+      <h1 class="logo-title">Office<br>Hunt</h1>
+      <p class="logo-sub">The office scavenger challenge</p>
+    </div>
+    <div class="card home-card">
+      <label class="field-label">Your team name</label>
+      <input id="team-name-input" type="text" class="text-input" placeholder="e.g. The Staplers" maxlength="24" autocomplete="off" />
+      <button id="btn-start" class="btn btn-primary">Start Hunt →</button>
+    </div>
+    <div class="card home-card admin-card">
+      <button id="btn-admin-toggle" class="btn btn-ghost">⚙ Admin / Leaderboard</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: CLUE -->
+  <div id="screen-clue" class="screen">
+    <div class="clue-topbar">
+      <span id="team-label" class="team-badge"></span>
+      <span id="progress-label" class="progress-badge"></span>
+    </div>
+    <div id="clue-sticky" class="sticky-note">
+      <div class="sticky-header">🗒 Your next clue</div>
+      <p id="clue-text" class="clue-text"></p>
+    </div>
+    <div class="clue-hint-wrap">
+      <button id="btn-hint" class="btn btn-ghost small">💡 Show hint</button>
+      <p id="hint-text" class="hint-text hidden"></p>
+    </div>
+    <div class="photo-zone">
+      <label id="photo-label" class="photo-target" for="photo-input">
+        <span class="camera-icon">📷</span>
+        <span class="camera-text">Tap to take photo</span>
+        <input id="photo-input" type="file" accept="image/*" capture="environment" />
+      </label>
+      <img id="photo-preview" class="photo-preview hidden" alt="Your photo" />
+    </div>
+    <button id="btn-submit" class="btn btn-primary hidden">✓ Submit photo</button>
+    <div id="check-status" class="check-status hidden">
+      <div class="spinner"></div>
+      <span>Checking your photo…</span>
+    </div>
+    <div id="result-banner" class="result-banner hidden"></div>
+  </div>
+
+  <!-- SCREEN: COMPLETE -->
+  <div id="screen-complete" class="screen">
+    <div class="complete-wrap">
+      <div class="trophy">🏆</div>
+      <h2 class="complete-title">Hunt Complete!</h2>
+      <p id="complete-team" class="complete-team"></p>
+      <p id="complete-time" class="complete-time"></p>
+      <div id="complete-found" class="found-list"></div>
+      <button id="btn-play-again" class="btn btn-primary">Play Again</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: ADMIN -->
+  <div id="screen-admin" class="screen">
+    <div class="admin-topbar">
+      <button id="btn-admin-back" class="btn btn-ghost small">← Back</button>
+      <h2 class="admin-title">Leaderboard</h2>
+      <button id="btn-reset-all" class="btn btn-danger small">Reset All</button>
+    </div>
+    <div id="leaderboard" class="leaderboard"></div>
+    <div class="admin-config">
+      <h3>API Key (for photo validation)</h3>
+      <p class="config-note">Enter your Anthropic API key to enable AI photo checking. Without it, photos are accepted automatically.</p>
+      <input id="api-key-input" type="password" class="text-input" placeholder="sk-ant-..." autocomplete="off" />
+      <button id="btn-save-key" class="btn btn-primary small">Save Key</button>
+      <p id="key-status" class="key-status"></p>
+    </div>
+  </div>
+
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
