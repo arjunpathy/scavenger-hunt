@@ -5,19 +5,23 @@
 // ── State ──────────────────────────────────────
 let state = {
   teamName: "",
-  questions: [],       // shuffled question set for this team
-  currentIdx: 0,       // which question we're on
+  questions: [], // shuffled question set for this team
+  currentIdx: 0, // which question we're on
   startTime: null,
   foundItems: [],
-  photoDataURL: null
+  photoDataURL: null,
 };
 
 // ── Helpers ────────────────────────────────────
 
-function $(id) { return document.getElementById(id); }
+function $(id) {
+  return document.getElementById(id);
+}
 
 function showScreen(id) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
   $(id).classList.add("active");
   window.scrollTo(0, 0);
 }
@@ -51,8 +55,15 @@ function formatDuration(ms) {
 function saveTeamResult(teamName, durationMs, foundItems) {
   const results = JSON.parse(localStorage.getItem("oh_results") || "[]");
   // Remove existing entry for same team name
-  const filtered = results.filter(r => r.team.toLowerCase() !== teamName.toLowerCase());
-  filtered.push({ team: teamName, duration: durationMs, found: foundItems, date: Date.now() });
+  const filtered = results.filter(
+    (r) => r.team.toLowerCase() !== teamName.toLowerCase(),
+  );
+  filtered.push({
+    team: teamName,
+    duration: durationMs,
+    found: foundItems,
+    date: Date.now(),
+  });
   // Keep top 20
   filtered.sort((a, b) => a.duration - b.duration);
   localStorage.setItem("oh_results", JSON.stringify(filtered.slice(0, 20)));
@@ -94,40 +105,79 @@ Examples:
 {"confidence": 82, "identified_as": "possible stapler (blurry)", "message": "Looks like a stapler but take a clearer shot!"}
 {"confidence": 12, "identified_as": "coffee mug", "message": "That's a mug — you need a stapler!"}`;
 
+    const requestBody = {
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "image",
+              source: { type: "base64", media_type: mediaType, data: base64 },
+            },
+            { type: "text", text: prompt },
+          ],
+        },
+      ],
+    };
+    console.log(
+      "[validate] sending request — mediaType:",
+      mediaType,
+      "base64 length:",
+      base64?.length,
+    );
+
     const response = await fetch("/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [{
-          role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-            { type: "text", text: prompt }
-          ]
-        }]
-      })
+      body: JSON.stringify(requestBody),
     });
 
-    if (!response.ok) throw new Error("Server error " + response.status);
+    console.log("[validate] response status:", response.status);
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error("[validate] non-OK response body:", errText);
+      throw new Error("Server error " + response.status + " — " + errText);
+    }
 
     const data = await response.json();
-    const text = data.content.map(c => c.text || "").join("").trim();
-    const clean = text.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(clean);
+    console.log("[validate] raw API response:", JSON.stringify(data));
 
-    const confidence = Math.min(100, Math.max(0, parseInt(parsed.confidence) || 0));
+    const text = data.content
+      .map((c) => c.text || "")
+      .join("")
+      .trim();
+    console.log("[validate] extracted text:", text);
+
+    const clean = text.replace(/```json|```/g, "").trim();
+    console.log("[validate] cleaned JSON string:", clean);
+
+    const parsed = JSON.parse(clean);
+    console.log("[validate] parsed result:", parsed);
+
+    const confidence = Math.min(
+      100,
+      Math.max(0, parseInt(parsed.confidence) || 0),
+    );
     const valid = confidence >= CONFIDENCE_THRESHOLD;
 
     return {
       valid,
       confidence,
       identified_as: parsed.identified_as || "unknown",
-      message: parsed.message || (valid ? "✓ Confirmed!" : "Try again with a clearer photo.")
+      message:
+        parsed.message ||
+        (valid ? "✓ Confirmed!" : "Try again with a clearer photo."),
     };
-
   } catch (err) {
-    console.error("Validation failed:", err);
-    return { valid: false, confidence: 0, message: "⚠ Could not analyse photo — please try again." };
+    console.error("[validate] FAILED — error name:", err.name);
+    console.error("[validate] FAILED — error message:", err.message);
+    console.error("[validate] FAILED — full error:", err);
+    return {
+      valid: false,
+      confidence: 0,
+      message: "⚠ Could not analyse photo — please try again.",
+    };
   }
 }
 
@@ -173,9 +223,12 @@ function showComplete() {
   $("complete-time").textContent = `⏱ Finished in ${formatDuration(elapsed)}`;
 
   const list = $("complete-found");
-  list.innerHTML = state.foundItems.map((item, i) =>
-    `<div class="found-item"><span class="found-num">${i+1}</span>${item}</div>`
-  ).join("");
+  list.innerHTML = state.foundItems
+    .map(
+      (item, i) =>
+        `<div class="found-item"><span class="found-num">${i + 1}</span>${item}</div>`,
+    )
+    .join("");
 
   showScreen("screen-complete");
 }
@@ -189,13 +242,17 @@ function renderLeaderboard() {
     lb.innerHTML = `<p class="empty-board">No teams have finished yet.</p>`;
     return;
   }
-  lb.innerHTML = results.map((r, i) => `
+  lb.innerHTML = results
+    .map(
+      (r, i) => `
     <div class="lb-row">
-      <span class="lb-rank">${["🥇","🥈","🥉"][i] || `#${i+1}`}</span>
+      <span class="lb-rank">${["🥇", "🥈", "🥉"][i] || `#${i + 1}`}</span>
       <span class="lb-team">${r.team}</span>
       <span class="lb-time">${formatDuration(r.duration)}</span>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 }
 
 // ── Event Listeners ────────────────────────────
@@ -221,7 +278,9 @@ $("btn-start").addEventListener("click", () => {
 $("btn-hint").addEventListener("click", () => {
   const hint = $("hint-text");
   hint.classList.toggle("hidden");
-  $("btn-hint").textContent = hint.classList.contains("hidden") ? "💡 Show hint" : "💡 Hide hint";
+  $("btn-hint").textContent = hint.classList.contains("hidden")
+    ? "💡 Show hint"
+    : "💡 Hide hint";
 });
 
 // Photo input change
@@ -259,15 +318,17 @@ $("btn-submit").addEventListener("click", async () => {
   banner.classList.remove("hidden", "success", "fail", "close");
 
   const confidence = result.confidence ?? 0;
-  const meterColor = confidence >= 95 ? "#2D5016" : confidence >= 70 ? "#D4820A" : "#C0392B";
-  const meterHTML = (typeof result.confidence === "number")
-    ? `<div class="confidence-wrap">
+  const meterColor =
+    confidence >= 95 ? "#2D5016" : confidence >= 70 ? "#D4820A" : "#C0392B";
+  const meterHTML =
+    typeof result.confidence === "number"
+      ? `<div class="confidence-wrap">
         <div class="confidence-bar-bg">
           <div class="confidence-bar-fill" style="width:${confidence}%;background:${meterColor}"></div>
         </div>
         <span class="confidence-label">${confidence}% confidence${confidence >= 95 ? " ✓" : " — need 95%+"}</span>
       </div>`
-    : "";
+      : "";
 
   if (result.valid) {
     banner.classList.add("success");
