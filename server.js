@@ -16,19 +16,21 @@ const API_KEY = process.env.ANTHROPIC_API_KEY || "";
 
 if (!API_KEY) {
   console.error("❌  ANTHROPIC_API_KEY environment variable is not set.");
-  console.error("    Set it before starting: ANTHROPIC_API_KEY=sk-ant-... node server.js");
+  console.error(
+    "    Set it before starting: ANTHROPIC_API_KEY=sk-ant-... node server.js",
+  );
   process.exit(1);
 }
 
 // ── MIME types for static files ─────────────────
 const MIME = {
   ".html": "text/html",
-  ".css":  "text/css",
-  ".js":   "application/javascript",
+  ".css": "text/css",
+  ".js": "application/javascript",
   ".json": "application/json",
-  ".png":  "image/png",
-  ".svg":  "image/svg+xml",
-  ".ico":  "image/x-icon",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
 };
 
 // ── Request handler ─────────────────────────────
@@ -48,7 +50,9 @@ const server = http.createServer((req, res) => {
   // ── POST /validate — proxy to Anthropic ──────
   if (req.method === "POST" && parsed.pathname === "/validate") {
     let body = "";
-    req.on("data", chunk => { body += chunk; });
+    req.on("data", (chunk) => {
+      body += chunk;
+    });
     req.on("end", () => {
       let payload;
       try {
@@ -62,7 +66,7 @@ const server = http.createServer((req, res) => {
       const anthropicBody = JSON.stringify({
         model: "claude-sonnet-4-6",
         max_tokens: 200,
-        messages: payload.messages   // frontend sends messages[], we add the key
+        messages: payload.messages, // frontend sends messages[], we add the key
       });
 
       const options = {
@@ -74,14 +78,18 @@ const server = http.createServer((req, res) => {
           "Content-Length": Buffer.byteLength(anthropicBody),
           "x-api-key": API_KEY,
           "anthropic-version": "2023-06-01",
-        }
+        },
       };
 
       const proxyReq = https.request(options, (proxyRes) => {
         let data = "";
-        proxyRes.on("data", chunk => { data += chunk; });
+        proxyRes.on("data", (chunk) => {
+          data += chunk;
+        });
         proxyRes.on("end", () => {
-          res.writeHead(proxyRes.statusCode, { "Content-Type": "application/json" });
+          res.writeHead(proxyRes.statusCode, {
+            "Content-Type": "application/json",
+          });
           res.end(data);
         });
       });
@@ -109,7 +117,9 @@ const server = http.createServer((req, res) => {
         return res.end("Not found");
       }
       const ext = path.extname(filePath);
-      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+      res.writeHead(200, {
+        "Content-Type": MIME[ext] || "application/octet-stream",
+      });
       res.end(data);
     });
     return;
@@ -123,5 +133,7 @@ server.listen(PORT, () => {
   console.log(`\n✅  Office Hunt server running`);
   console.log(`   Local:   http://localhost:${PORT}`);
   console.log(`   Network: http://<your-ip>:${PORT}`);
-  console.log(`\n   Share the Network URL with participants on the same WiFi.\n`);
+  console.log(
+    `\n   Share the Network URL with participants on the same WiFi.\n`,
+  );
 });
